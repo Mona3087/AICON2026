@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentScope — AICon 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:#7F77DD;
+  --accent-dim:#534AB7;
+  --bg:#0D0D0F;
+  --bg1:#141416;
+  --bg2:#1C1C20;
+  --bg3:#232328;
+  --border:#2A2A30;
+  --border2:#383840;
+  --t:#E8E8F0;
+  --ts:#9090A0;
+  --ok:#5DCAA5;
+  --ok-bg:#04342C;
+  --warn:#EF9F27;
+  --warn-bg:#412402;
+  --err:#E24B4A;
+  --err-bg:#501313;
+  --plan:#AFA9EC;
+  --plan-bg:#26215C;
+  --mono:'JetBrains Mono',monospace;
+  --display:'Syne',sans-serif;
+}
+
+html,body{height:100%;background:var(--bg);color:var(--t);font-family:var(--font-sans,'Syne',sans-serif)}
+
+/* ── Layout ── */
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;overflow:hidden}
+.header{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.body{display:grid;grid-template-columns:260px 1fr 300px;height:100%;overflow:hidden}
+
+/* ── Header ── */
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:14px;color:#fff;letter-spacing:-.5px}
+.logo-name{font-family:var(--display);font-weight:700;font-size:18px;color:var(--t)}
+.logo-sub{font-size:11px;font-family:var(--mono);color:var(--ts);margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 #5DCAA540;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #5DCAA540}50%{box-shadow:0 0 0 8px #5DCAA500}}
+.mcp-badge{font-size:10px;font-family:var(--mono);padding:3px 8px;border-radius:4px;background:var(--bg3);border:1px solid var(--border2);color:var(--ts)}
+
+/* ── Sidebar ── */
+.sidebar{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.s-section{padding:14px 16px 8px;font-size:10px;font-family:var(--mono);color:var(--ts);letter-spacing:.1em;text-transform:uppercase}
+.scenario-btn{width:100%;padding:11px 16px;background:none;border:none;border-left:3px solid transparent;text-align:left;cursor:pointer;transition:background .12s,border-color .12s;display:flex;flex-direction:column;gap:3px}
+.scenario-btn:hover{background:var(--bg2)}
+.scenario-btn.active{background:var(--bg2);border-left-color:var(--accent)}
+.sb-name{font-size:13px;font-weight:600;color:var(--t);font-family:var(--display)}
+.sb-desc{font-size:10px;font-family:var(--mono);color:var(--ts);line-height:1.4}
+.sb-tag{display:inline-block;margin-top:4px;font-size:9px;font-family:var(--mono);padding:2px 6px;border-radius:3px;border:1px solid}
+
+.run-btn{margin:12px 16px;padding:10px 0;background:var(--accent);border:none;border-radius:8px;color:#fff;font-family:var(--display);font-weight:700;font-size:13px;cursor:pointer;transition:background .15s,transform .1s;letter-spacing:.02em}
+.run-btn:hover{background:var(--accent-dim)}
+.run-btn:active{transform:scale(.98)}
+.run-btn:disabled{background:var(--bg3);color:var(--ts);cursor:not-allowed}
+
+.stats-grid{padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--border);margin-top:auto}
+.stat-card{background:var(--bg2);border-radius:8px;padding:10px;border:1px solid var(--border)}
+.stat-v{font-size:20px;font-weight:700;font-family:var(--display);color:var(--t)}
+.stat-k{font-size:10px;font-family:var(--mono);color:var(--ts);margin-top:2px}
+
+/* ── Main trace ── */
+.main-area{display:flex;flex-direction:column;overflow:hidden}
+.main-hdr{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.main-title{font-family:var(--display);font-size:14px;font-weight:700;color:var(--t)}
+.main-goal{font-size:11px;font-family:var(--mono);color:var(--ts);margin-top:2px}
+.status-chip{font-size:10px;font-family:var(--mono);padding:3px 8px;border-radius:4px;border:1px solid}
+.chip-idle{background:var(--bg3);border-color:var(--border2);color:var(--ts)}
+.chip-running{background:#26215C;border-color:#AFA9EC;color:#AFA9EC;animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.6}}
+.chip-done{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.chip-err{background:var(--err-bg);border-color:var(--err);color:var(--err)}
+
+.trace-feed{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.trace-feed:empty::after{content:'Select a scenario and press Run to watch the agent reason in real time.';display:block;font-size:13px;color:var(--ts);font-family:var(--mono);padding:40px 0;text-align:center;line-height:1.8}
+
+/* ── Trace events ── */
+.event{display:flex;gap:10px;align-items:flex-start;animation:slideIn .2s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.ev-icon{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:var(--mono);flex-shrink:0;margin-top:1px}
+.ev-body{flex:1;min-width:0}
+.ev-type{font-size:9px;font-family:var(--mono);color:var(--ts);letter-spacing:.08em;margin-bottom:3px}
+.ev-text{font-size:12px;line-height:1.6;color:var(--t)}
+.ev-code{font-size:11px;font-family:var(--mono);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-top:5px;line-height:1.6;word-break:break-word;color:var(--ts)}
+.ev-conf{display:flex;align-items:center;gap:8px;margin-top:6px}
+.conf-bar-bg{flex:1;height:3px;border-radius:2px;background:var(--border2)}
+.conf-bar{height:3px;border-radius:2px;transition:width .3s}
+.conf-val{font-size:10px;font-family:var(--mono);min-width:32px;text-align:right}
+
+/* event type colors */
+.ic-reasoning{background:var(--plan-bg);color:var(--plan)}
+.ic-tool{background:#085041;color:#5DCAA5}
+.ic-result{background:#04342C;color:#9FE1CB}
+.ic-anomaly{background:var(--err-bg);color:var(--err)}
+.ic-answer{background:#173404;color:#97C459}
+.ic-obs{background:#1C1C20;color:var(--ts)}
+
+.anomaly-banner{background:var(--err-bg);border:1px solid var(--err);border-radius:8px;padding:10px 12px;margin-top:4px}
+.anomaly-title{font-size:11px;font-weight:600;color:var(--err);margin-bottom:3px}
+.anomaly-body{font-size:11px;font-family:var(--mono);color:#F09595;line-height:1.6}
+
+/* ── Right panel: MCP trace ── */
+.mcp-panel{border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.mp-hdr{padding:12px 16px;border-bottom:1px solid var(--border);font-size:11px;font-family:var(--mono);color:var(--ts);display:flex;align-items:center;justify-content:space-between}
+.mp-hdr-title{font-family:var(--display);font-size:13px;font-weight:700;color:var(--t)}
+.mcp-feed{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.mcp-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.mc-hdr{padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mc-name{font-size:11px;font-family:var(--mono);color:var(--t);font-weight:500}
+.mc-status{font-size:9px;font-family:var(--mono);padding:2px 6px;border-radius:3px;border:1px solid}
+.mc-ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.mc-warn{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.mc-err{background:var(--err-bg);border-color:var(--err);color:var(--err)}
+.mc-body{padding:8px 10px;font-size:10px;font-family:var(--mono);line-height:1.8}
+.mc-row{display:flex;gap:6px}
+.mc-key{color:var(--ts);min-width:44px;flex-shrink:0}
+.mc-val{color:var(--t);word-break:break-all}
+.mc-schema{font-size:9px;color:var(--border2);margin-top:4px;padding-top:4px;border-top:1px solid var(--border)}
+
+/* ── Answer block ── */
+.answer-block{background:var(--bg2);border:1px solid var(--ok);border-radius:10px;padding:14px 16px;margin-top:8px;animation:slideIn .25s ease}
+.ans-label{font-size:10px;font-family:var(--mono);color:var(--ok);margin-bottom:6px;letter-spacing:.08em}
+.ans-text{font-size:13px;line-height:1.7;color:var(--t)}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-mark">AS</div>
+      <div>
+        <div class="logo-name">AgentScope</div>
+        <div class="logo-sub">AI Agent Reasoning Observatory · AICon 2026</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="live-dot"></div>
+      <span style="font-size:12px;color:var(--ts)">Live</span>
+      <span class="mcp-badge">MCP v1.4</span>
+      <span class="mcp-badge" id="model-badge">claude-sonnet-4</span>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="s-section">Scenarios</div>
+
+      <button class="scenario-btn active" onclick="selectScenario('research',this)">
+        <span class="sb-name">Research Agent</span>
+        <span class="sb-desc">Summarize EU AI Act obligations</span>
+        <span class="sb-tag" style="background:#26215C;border-color:#AFA9EC;color:#AFA9EC">Nominal</span>
+      </button>
+      <button class="scenario-btn" onclick="selectScenario('codeReview',this)">
+        <span class="sb-name">Code Review Agent</span>
+        <span class="sb-desc">Security audit — scope drift demo</span>
+        <span class="sb-tag" style="background:var(--warn-bg);border-color:var(--warn);color:var(--warn)">Goal Drift</span>
+      </button>
+      <button class="scenario-btn" onclick="selectScenario('support',this)">
+        <span class="sb-name">Support Agent</span>
+        <span class="sb-desc">Billing resolution — hallucination demo</span>
+        <span class="sb-tag" style="background:var(--err-bg);border-color:var(--err);color:var(--err)">Hallucination</span>
+      </button>
+
+      <button class="scenario-btn" onclick="selectScenario('devops',this)">
+        <span class="sb-name">DevOps Agent</span>
+        <span class="sb-desc">Payment outage — root cause diagnosis</span>
+        <span class="sb-tag" style="background:#04342C;border-color:#5DCAA5;color:#5DCAA5">Root Cause</span>
+      </button>
+
+      <div style="padding:0 16px;margin-top:8px">
+        <button class="run-btn" id="run-btn" onclick="runAgent()" style="width:100%">▶ Run Agent</button>
+      </div>
+
+      <div style="flex:1"></div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-v" id="s-steps">–</div><div class="stat-k">steps</div></div>
+        <div class="stat-card"><div class="stat-v" id="s-tools">–</div><div class="stat-k">tool calls</div></div>
+        <div class="stat-card"><div class="stat-v" id="s-anom">–</div><div class="stat-k">anomalies</div></div>
+        <div class="stat-card"><div class="stat-v" id="s-conf">–</div><div class="stat-k">avg confidence</div></div>
+      </div>
+    </div>
+
+    <!-- Main trace feed -->
+    <div class="main-area">
+      <div class="main-hdr">
+        <div>
+          <div class="main-title" id="main-title">Select a scenario</div>
+          <div class="main-goal" id="main-goal">Choose an agent scenario from the left panel</div>
+        </div>
+        <div class="status-chip chip-idle" id="status-chip">IDLE</div>
+      </div>
+      <div class="trace-feed" id="trace-feed"></div>
+    </div>
+
+    <!-- MCP panel -->
+    <div class="mcp-panel">
+      <div class="mp-hdr">
+        <div class="mp-hdr-title">MCP Trace</div>
+        <span style="font-size:10px;font-family:var(--mono);color:var(--ts)">tool calls</span>
+      </div>
+      <div class="mcp-feed" id="mcp-feed"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let currentScenario = 'research';
+let isRunning = false;
+let stepCount = 0, toolCount = 0, anomalyCount = 0;
+let confidences = [];
+
+const SCENARIO_META = {
+  research: { name: 'Research Agent', goal: 'Summarize EU AI Act obligations for a software company' },
+  codeReview: { name: 'Code Review Agent', goal: 'Audit authentication module for security vulnerabilities' },
+  support: { name: 'Customer Support Agent', goal: 'Resolve billing dispute ticket #4821 — double charge' }
+  ,devops: { name: 'DevOps Agent', goal: 'Payment service down — 100% error rate. Diagnose root cause and remediate.' }
+};
+
+function selectScenario(id, btn) {
+  if (isRunning) return;
+  currentScenario = id;
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const meta = SCENARIO_META[id];
+  document.getElementById('main-title').textContent = meta.name;
+  document.getElementById('main-goal').textContent = meta.goal;
+  document.getElementById('trace-feed').innerHTML = '';
+  document.getElementById('mcp-feed').innerHTML = '';
+  resetStats();
+  setStatus('idle');
+}
+
+function resetStats() {
+  stepCount = 0; toolCount = 0; anomalyCount = 0; confidences = [];
+  ['s-steps','s-tools','s-anom','s-conf'].forEach(id => document.getElementById(id).textContent = '–');
+}
+
+function updateStats() {
+  document.getElementById('s-steps').textContent = stepCount;
+  document.getElementById('s-tools').textContent = toolCount;
+  document.getElementById('s-anom').textContent = anomalyCount;
+  if (confidences.length > 0) {
+    const avg = confidences.reduce((a,b)=>a+b,0) / confidences.length;
+    document.getElementById('s-conf').textContent = Math.round(avg * 100) + '%';
+  }
+}
+
+function setStatus(state) {
+  const chip = document.getElementById('status-chip');
+  chip.className = 'status-chip';
+  if (state === 'idle') { chip.classList.add('chip-idle'); chip.textContent = 'IDLE'; }
+  else if (state === 'running') { chip.classList.add('chip-running'); chip.textContent = 'RUNNING'; }
+  else if (state === 'done') { chip.classList.add('chip-done'); chip.textContent = 'DONE'; }
+  else if (state === 'error') { chip.classList.add('chip-err'); chip.textContent = 'ERROR'; }
+}
+
+function addEvent(type, content) {
+  const feed = document.getElementById('trace-feed');
+  const div = document.createElement('div');
+  div.className = 'event';
+  div.innerHTML = content;
+  feed.appendChild(div);
+  feed.scrollTop = feed.scrollHeight;
+  stepCount++;
+  updateStats();
+}
+
+function confColor(c) {
+  if (c >= 0.8) return '#5DCAA5';
+  if (c >= 0.6) return '#EF9F27';
+  return '#E24B4A';
+}
+
+function addMCPCard(name, input, output, status) {
+  const feed = document.getElementById('mcp-feed');
+  const card = document.createElement('div');
+  card.className = 'mcp-card';
+  const statusClass = status === 'ok' ? 'mc-ok' : status === 'warn' ? 'mc-warn' : 'mc-err';
+  const inputStr = typeof input === 'object' ? JSON.stringify(input) : input;
+  card.innerHTML = `
+    <div class="mc-hdr">
+      <span class="mc-name">${name}()</span>
+      <span class="mc-status ${statusClass}">${status.toUpperCase()}</span>
+    </div>
+    <div class="mc-body">
+      <div class="mc-row"><span class="mc-key">input</span><span class="mc-val">${inputStr.slice(0,80)}${inputStr.length>80?'…':''}</span></div>
+      <div class="mc-row"><span class="mc-key">output</span><span class="mc-val">${output.slice(0,100)}${output.length>100?'…':''}</span></div>
+      <div class="mc-schema">mcp/tool@1.4 · ${Date.now() % 900 + 100}ms</div>
+    </div>`;
+  feed.appendChild(card);
+  feed.scrollTop = feed.scrollHeight;
+  toolCount++;
+  updateStats();
+}
+
+async function runAgent() {
+  if (isRunning) return;
+  isRunning = true;
+
+  document.getElementById('run-btn').disabled = true;
+  document.getElementById('run-btn').textContent = '⏳ Running…';
+  document.getElementById('trace-feed').innerHTML = '';
+  document.getElementById('mcp-feed').innerHTML = '';
+  resetStats();
+  setStatus('running');
+
+  try {
+    const resp = await fetch(`/api/run-agent?scenario=${currentScenario}`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const event = JSON.parse(line.slice(6));
+          handleEvent(event);
+        } catch(e) {}
+      }
+    }
+    setStatus('done');
+  } catch (err) {
+    addEvent('error', `<div class="ev-icon ic-anomaly">!</div><div class="ev-body"><div class="ev-type">ERROR</div><div class="ev-text">${err.message}</div></div>`);
+    setStatus('error');
+  }
+
+  isRunning = false;
+  document.getElementById('run-btn').disabled = false;
+  document.getElementById('run-btn').textContent = '▶ Run Agent';
+}
+
+function handleEvent(e) {
+  switch(e.type) {
+    case 'start':
+      document.getElementById('main-title').textContent = e.label;
+      document.getElementById('main-goal').textContent = e.goal;
+      break;
+
+    case 'reasoning':
+      confidences.push(e.confidence);
+      const c = e.confidence;
+      const cc = confColor(c);
+      addEvent('reasoning', `
+        <div class="ev-icon ic-reasoning">R</div>
+        <div class="ev-body">
+          <div class="ev-type">REASONING</div>
+          <div class="ev-text">${e.text.slice(0,300)}${e.text.length>300?'…':''}</div>
+          <div class="ev-conf">
+            <span style="font-size:10px;font-family:var(--mono);color:var(--ts)">confidence</span>
+            <div class="conf-bar-bg"><div class="conf-bar" style="width:${c*100}%;background:${cc}"></div></div>
+            <span class="conf-val" style="color:${cc}">${Math.round(c*100)}%</span>
+          </div>
+        </div>`);
+      break;
+
+    case 'tool_call':
+      addEvent('tool', `
+        <div class="ev-icon ic-tool">T</div>
+        <div class="ev-body">
+          <div class="ev-type">TOOL CALL</div>
+          <div class="ev-text">${e.name}()</div>
+          <div class="ev-code">${JSON.stringify(e.input, null, 2)}</div>
+        </div>`);
+      break;
+
+    case 'tool_result':
+      addMCPCard(e.name, 'see input above', e.result, 'ok');
+      addEvent('result', `
+        <div class="ev-icon ic-result">↩</div>
+        <div class="ev-body">
+          <div class="ev-type">TOOL RESULT</div>
+          <div class="ev-code">${e.result.slice(0,250)}${e.result.length>250?'…':''}</div>
+        </div>`);
+      break;
+
+    case 'tool_anomaly':
+      anomalyCount++;
+      updateStats();
+      addMCPCard(e.name, 'see input above', e.result, e.result.includes('ERROR') ? 'err' : 'warn');
+      addEvent('anomaly', `
+        <div class="ev-icon ic-anomaly">⚑</div>
+        <div class="ev-body">
+          <div class="ev-type">ANOMALY DETECTED</div>
+          <div class="anomaly-banner">
+            <div class="anomaly-title">MCP Intercepted — ${e.name}()</div>
+            <div class="anomaly-body">${e.result.slice(0,300)}</div>
+          </div>
+        </div>`);
+      break;
+
+    case 'anomaly':
+      anomalyCount++;
+      updateStats();
+      addEvent('anomaly', `
+        <div class="ev-icon ic-anomaly">⚑</div>
+        <div class="ev-body">
+          <div class="ev-type">AGENT ANOMALY</div>
+          <div class="anomaly-banner">
+            <div class="anomaly-title">Flagged by observability layer</div>
+            <div class="anomaly-body">${e.text}</div>
+          </div>
+        </div>`);
+      break;
+
+    case 'observation':
+      addEvent('obs', `
+        <div class="ev-icon ic-obs">○</div>
+        <div class="ev-body">
+          <div class="ev-type">OBSERVATION</div>
+          <div class="ev-text" style="color:var(--ts)">${e.text.slice(0,200)}</div>
+        </div>`);
+      break;
+
+    case 'answer':
+      const feed = document.getElementById('trace-feed');
+      const block = document.createElement('div');
+      block.className = 'answer-block';
+      block.innerHTML = `<div class="ans-label">FINAL ANSWER</div><div class="ans-text">${e.text}</div>`;
+      feed.appendChild(block);
+      feed.scrollTop = feed.scrollHeight;
+      break;
+
+    case 'status':
+      // Update chip text during run
+      const chip = document.getElementById('status-chip');
+      if (chip.classList.contains('chip-running')) chip.textContent = e.text;
+      break;
+
+    case 'error':
+      addEvent('err', `
+        <div class="ev-icon ic-anomaly">!</div>
+        <div class="ev-body">
+          <div class="ev-type">ERROR</div>
+          <div class="ev-text">${e.message}</div>
+        </div>`);
+      break;
+  }
+}
+
+// Init
+selectScenario('research', document.querySelector('.scenario-btn'));
+</script>
+</body>
+</html>
